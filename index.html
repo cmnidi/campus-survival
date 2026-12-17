@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>校園求生戰：校事會議退場版 PRO</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body {
+    margin: 0; padding: 0; background-color: #111827; color: #fff;
+    font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 100vh; overflow: hidden;
+  }
+  #game-container {
+    position: relative; width: 100%; max-width: 420px; height: 100vh; max-height: 750px;
+    background: linear-gradient(180deg, #1e3a2f 0%, #0f291e 100%);
+    border: 4px solid #92400e; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 12px 35px rgba(0,0,0,0.7);
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  #game-container.fever-mode {
+    border-color: #facc15;
+    box-shadow: 0 0 30px rgba(250, 204, 21, 0.8);
+    background: linear-gradient(180deg, #422006 0%, #1e3a2f 100%);
+  }
+  .shake { animation: shakeAnim 0.35s ease-in-out; }
+  @keyframes shakeAnim {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px) rotate(-1deg); }
+    40% { transform: translateX(8px) rotate(1deg); }
+    60% { transform: translateX(-6px); }
+    80% { transform: translateX(6px); }
+  }
+  #hud {
+    position: absolute; top: 12px; left: 12px; right: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 16px; font-weight: bold; z-index: 10;
+    background: rgba(0,0,0,0.6); padding: 10px 14px; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  #combo-bar {
+    position: absolute; top: 62px; left: 50%; transform: translateX(-50%);
+    font-size: 14px; font-weight: bold; color: #fde047;
+    background: rgba(0,0,0,0.65); padding: 4px 12px; border-radius: 20px;
+    z-index: 10; transition: transform 0.15s;
+  }
+  #alert-banner {
+    position: absolute; top: 105px; left: 0; right: 0;
+    background: rgba(220, 38, 38, 0.9); color: #fff; font-weight: bold;
+    text-align: center; padding: 8px; font-size: 15px; z-index: 15;
+    animation: pulse 0.6s infinite alternate;
+  }
+  @keyframes pulse { from { opacity: 0.75; } to { opacity: 1; } }
+  #player {
+    position: absolute; bottom: 88px; left: 50%; transform: translateX(-50%);
+    font-size: 46px; transition: left 0.06s ease-out; z-index: 5;
+  }
+  #player.invincible::after {
+    content: '🔥無敵護體'; position: absolute; top: -22px; left: 50%;
+    transform: translateX(-50%); font-size: 12px; white-space: nowrap;
+    background: #facc15; color: #000; padding: 2px 6px; border-radius: 6px; font-weight: bold;
+  }
+  .falling-item {
+    position: absolute; font-size: 30px; white-space: nowrap;
+    display: flex; flex-direction: column; align-items: center; font-weight: bold;
+  }
+  .item-label {
+    font-size: 11px; background: rgba(0,0,0,0.85); padding: 2px 6px; border-radius: 4px; margin-top: 2px;
+  }
+  .float-text {
+    position: absolute; font-size: 20px; font-weight: 900; pointer-events: none;
+    animation: floatUp 0.8s ease-out forwards; z-index: 12; text-shadow: 0 2px 4px #000;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-55px) scale(1.25); }
+  }
+  #controls {
+    position: absolute; bottom: 15px; left: 15px; right: 15px;
+    display: flex; justify-content: space-between; gap: 15px; z-index: 10;
+  }
+  .ctrl-btn {
+    flex: 1; padding: 16px; font-size: 19px; font-weight: bold;
+    background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.4);
+    border-radius: 12px; cursor: pointer; text-align: center;
+  }
+  .ctrl-btn:active { background: rgba(250, 204, 21, 0.5); transform: scale(0.97); }
+  .overlay {
+    position: absolute; inset: 0; background: rgba(15, 28, 22, 0.95);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 25px; text-align: center; z-index: 20;
+  }
+  h1 { color: #fde047; font-size: 24px; margin-bottom: 10px; line-height: 1.3; }
+  p { font-size: 14px; line-height: 1.6; color: #e2e8f0; margin-bottom: 16px; }
+  .btn {
+    background: #eab308; color: #000; border: none; padding: 14px 24px;
+    font-size: 17px; font-weight: bold; border-radius: 10px; cursor: pointer;
+    margin: 6px 0; width: 100%; max-width: 280px; transition: transform 0.1s;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-secondary { background: #3b82f6; color: #fff; }
+  .btn-donate { background: #f97316; color: #fff; margin-top: 12px; font-size: 15px; }
+  #result-card {
+    background: #1e293b; border: 2px dashed #fde047; padding: 16px;
+    border-radius: 10px; margin: 12px 0; width: 100%;
+  }
+  #rank-title { font-size: 19px; font-weight: bold; color: #fde047; margin: 8px 0; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="game-container">
+  <div id="hud">
+    <span>熱忱: <span id="score">100</span></span>
+    <span>放學: <span id="timer">25</span>s</span>
+    <span id="sound-toggle" style="cursor:pointer; font-size:18px;" onclick="toggleSound()">🔊</span>
+  </div>
+
+  <div id="combo-bar">連擊覺醒進度: 0 / 3</div>
+  <div id="alert-banner" class="hidden">⚠️ 校長廣播：1999投訴潮來襲！速度加快！</div>
+
+  <div id="player">🧑‍🏫</div>
+
+  <div id="controls">
+    <div class="ctrl-btn" id="btn-left">⬅️ 閃左邊</div>
+    <div class="ctrl-btn" id="btn-right">閃右邊 ➡️</div>
+  </div>
+
+  <!-- 開始畫面 -->
+  <div id="start-screen" class="overlay">
+    <h1>🏫 校園求生戰<br><span style="font-size:17px; color:#fff;">校事會議退場版 PRO</span></h1>
+    <p>雖然校事會議退場，但全外聘調查與濫訴仍在繼續！<br>💡 <strong>連吃 3 個正面道具</strong>可觸發「教師魂無敵」撞飛投訴！<br>⚠️ 注意倒數 12 秒的校長室突襲警報！</p>
+    <p style="font-size: 12px; color: #94a3b8;">💻 電腦支援左右鍵 | 📱 手機點擊左右按鈕</p>
+    <button class="btn" onclick="startGame()">敲鐘上課，開始求生</button>
+  </div>
+
+  <!-- 結算畫面 -->
+  <div id="end-screen" class="overlay hidden">
+    <h1>🔔 噹噹噹！放學鐘響！</h1>
+    <div id="result-card">
+      <div>最終殘存教學熱忱：<strong id="final-score" style="font-size:24px; color:#4ade80;">0</strong></div>
+      <div id="rank-title">稱號鑑定中...</div>
+      <div id="rank-desc" style="font-size:13px; color:#cbd5e1;"></div>
+    </div>
+    <button class="btn btn-secondary" onclick="copyResult()">📋 複製鑑定結果發 Threads 討論</button>
+    <button class="btn" onclick="startGame()">🔄 再撐一堂課</button>
+    <a href="https://ko-fi.com/cmnidi" target="_blank" class="btn btn-donate" style="text-decoration:none; display:inline-block;">🧋 老師辛苦了！請作者喝杯珍奶</a>
+  </div>
+</div>
+
+<script>
+  const container = document.getElementById('game-container');
+  const player = document.getElementById('player');
+  const scoreEl = document.getElementById('score');
+  const timerEl = document.getElementById('timer');
+  const comboBar = document.getElementById('combo-bar');
+  const alertBanner = document.getElementById('alert-banner');
+  const startScreen = document.getElementById('start-screen');
+  const endScreen = document.getElementById('end-screen');
+
+  let score = 100;
+  let timeLeft = 25;
+  let playerX = 50;
+  let combo = 0;
+  let isFever = false;
+  let isRush = false;
+  let soundOn = true;
+  let spawnInterval, timerInterval, feverTimeout;
+  let isPlaying = false;
+  let currentRankTitle = "";
+
+  // 內建免音檔合成音效
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  function playTone(freq, type, duration) {
+    if (!soundOn) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  }
+
+  function toggleSound() {
+    soundOn = !soundOn;
+    document.getElementById('sound-toggle').innerText = soundOn ? '🔊' : '🔇';
+  }
+
+  const badItems = [
+    { icon: '📩', label: '全外聘調查函', pts: -30 },
+    { icon: '📞', label: '家長投訴1999', pts: -20 },
+    { icon: '⚖️', label: '小案大辦考績會', pts: -25 },
+    { icon: '📱', label: '半夜群組訊息', pts: -15 }
+  ];
+
+  const goodItems = [
+    { icon: '🛡️', label: '合理管教免罰', pts: 20 },
+    { icon: '🔕', label: '下班離線權', pts: 20 },
+    { icon: '🧋', label: '家長送的珍奶', pts: 15 }
+  ];
+
+  function movePlayer(dir) {
+    if (!isPlaying) return;
+    playerX += dir * 9;
+    if (playerX < 10) playerX = 10;
+    if (playerX > 90) playerX = 90;
+    player.style.left = playerX + '%';
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') movePlayer(-1);
+    if (e.key === 'ArrowRight') movePlayer(1);
+  });
+
+  document.getElementById('btn-left').addEventListener('touchstart', (e) => { e.preventDefault(); movePlayer(-1.5); });
+  document.getElementById('btn-right').addEventListener('touchstart', (e) => { e.preventDefault(); movePlayer(1.5); });
+  document.getElementById('btn-left').addEventListener('mousedown', () => movePlayer(-1.5));
+  document.getElementById('btn-right').addEventListener('mousedown', () => movePlayer(1.5));
+
+  function showFloatText(text, color) {
+    const ft = document.createElement('div');
+    ft.className = 'float-text';
+    ft.innerText = text;
+    ft.style.color = color;
+    ft.style.left = player.style.left;
+    ft.style.bottom = '140px';
+    container.appendChild(ft);
+    setTimeout(() => ft.remove(), 800);
+  }
+
+  function triggerFever() {
+    isFever = true;
+    container.classList.add('fever-mode');
+    player.classList.add('invincible');
+    player.innerText = '🦸';
+    comboBar.innerText = '🔥 教師魂覺醒！撞飛投訴！';
+    playTone(660, 'triangle', 0.4);
+    clearTimeout(feverTimeout);
+    feverTimeout = setTimeout(() => {
+      isFever = false;
+      combo = 0;
+      container.classList.remove('fever-mode');
+      player.classList.remove('invincible');
+      if (isPlaying) player.innerText = '🧑‍🏫';
+      comboBar.innerText = '連擊覺醒進度: 0 / 3';
+    }, 5000);
+  }
+
+  function spawnItem() {
+    if (!isPlaying) return;
+    const isGood = Math.random() < 0.36;
+    const list = isGood ? goodItems : badItems;
+    const data = list[Math.floor(Math.random() * list.length)];
+
+    const el = document.createElement('div');
+    el.className = 'falling-item';
+    el.innerHTML = `<span>${data.icon}</span><span class="item-label" style="color:${isGood ? '#4ade80' : '#f87171'}">${data.label}</span>`;
+    el.style.left = (Math.random() * 74 + 10) + '%';
+    el.style.top = '-50px';
+    container.appendChild(el);
+
+    let posY = -50;
+    const baseSpeed = isRush ? 6.2 : 4.2;
+    const speed = Math.random() * 2.5 + baseSpeed;
+
+    const fall = setInterval(() => {
+      if (!isPlaying) { clearInterval(fall); el.remove(); return; }
+      posY += speed;
+      el.style.top = posY + 'px';
+
+      const pRect = player.getBoundingClientRect();
+      const iRect = el.getBoundingClientRect();
+
+      if (!(pRect.right < iRect.left || pRect.left > iRect.right || pRect.bottom < iRect.top || pRect.top > iRect.bottom)) {
+        if (isGood) {
+          const gained = isFever ? data.pts * 2 : data.pts;
+          score += gained;
+          playTone(523.25, 'sine', 0.15);
+          showFloatText(`+${gained}`, '#4ade80');
+          if (!isFever) {
+            combo++;
+            comboBar.innerText = `連擊覺醒進度: ${combo} / 3`;
+            player.innerText = '🥳';
+            setTimeout(() => { if(isPlaying && !isFever) player.innerText = '🧑‍🏫'; }, 250);
+            if (combo >= 3) triggerFever();
+          }
+        } else {
+          if (isFever) {
+            score += 15;
+            playTone(784, 'square', 0.12);
+            showFloatText('💥撞飛 +15', '#fde047');
+          } else {
+            score += data.pts;
+            combo = 0;
+            comboBar.innerText = '連擊覺醒進度: 0 / 3';
+            playTone(150, 'sawtooth', 0.3);
+            showFloatText(`${data.pts}`, '#f87171');
+            container.classList.remove('shake');
+            void container.offsetWidth;
+            container.classList.add('shake');
+            player.innerText = '🤯';
+            setTimeout(() => { if(isPlaying && !isFever) player.innerText = '🧑‍🏫'; }, 300);
+          }
+        }
+        scoreEl.innerText = score;
+        clearInterval(fall);
+        el.remove();
+      } else if (posY > container.clientHeight) {
+        clearInterval(fall);
+        el.remove();
+      }
+    }, 20);
+  }
+
+  function startGame() {
+    score = 100;
+    timeLeft = 25;
+    playerX = 50;
+    combo = 0;
+    isFever = false;
+    isRush = false;
+    isPlaying = true;
+    scoreEl.innerText = score;
+    timerEl.innerText = timeLeft;
+    comboBar.innerText = '連擊覺醒進度: 0 / 3';
+    container.classList.remove('fever-mode', 'shake');
+    player.classList.remove('invincible');
+    alertBanner.classList.add('hidden');
+    player.style.left = '50%';
+    player.innerText = '🧑‍🏫';
+    startScreen.classList.add('hidden');
+    endScreen.classList.add('hidden');
+
+    document.querySelectorAll('.falling-item').forEach(e => e.remove());
+
+    spawnInterval = setInterval(spawnItem, 480);
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      timerEl.innerText = timeLeft;
+      if (timeLeft === 12) {
+        isRush = true;
+        alertBanner.classList.remove('hidden');
+        playTone(300, 'square', 0.3);
+      }
+      if (timeLeft === 7) {
+        isRush = false;
+        alertBanner.classList.add('hidden');
+      }
+      if (timeLeft <= 0) endGame();
+    }, 1000);
+  }
+
+  function endGame() {
+    isPlaying = false;
+    clearInterval(spawnInterval);
+    clearInterval(timerInterval);
+    clearTimeout(feverTimeout);
+    alertBanner.classList.add('hidden');
+
+    document.getElementById('final-score').innerText = score;
+    let desc = "";
+    if (score >= 160) {
+      currentRankTitle = "🏆 教育界不死鳥";
+      desc = "連續觸發教師魂無敵，連全外聘調查小組都被你撞飛，是校園裡最傳奇的存在！";
+    } else if (score >= 100) {
+      currentRankTitle = "😎 佛系明哲保身大師";
+      desc = "成功撐過校長室突襲與家長投訴潮，雖然熱忱微損，但至少準時平安放學！";
+    } else if (score >= 40) {
+      currentRankTitle = "🥲 考績會常駐名單";
+      desc = "只是糾正學生上課睡覺就被投訴，寫不完的報告讓你開始懷疑人生，快喝杯珍奶壓壓驚。";
+    } else {
+      currentRankTitle = "💀 校事會議最後祭品";
+      desc = "熱忱徹底歸零！你已經被全外聘調查函淹沒，連夜打開人力銀行準備轉行了！";
+    }
+
+    document.getElementById('rank-title').innerText = currentRankTitle;
+    document.getElementById('rank-desc').innerText = desc;
+    endScreen.classList.remove('hidden');
+  }
+
+  function copyResult() {
+    const text = `我在《校園求生戰：校事會議退場版 PRO》殘存教學熱忱 ${score} 分，獲得稱號【${currentRankTitle}】！\n連吃3個道具還能無敵撞飛家長投訴，快來測測你能撐到放學嗎 👉 ${window.location.href}`;
+    navigator.clipboard.writeText(text).then(() => {
+      alert('鑑定結果已複製！快貼到 Threads 看看大家怎麼說！');
+    });
+  }
+</script>
+</body>
+</html>
+<a href="https://ko-fi.com/cmnidi" target="_blank" class="btn btn-donate" style="text-decoration:none; display:inline-block;">🧋 覺得好笑？請作者喝杯咖啡或珍奶</a>
